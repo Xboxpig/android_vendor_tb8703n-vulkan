@@ -1,0 +1,147 @@
+// TB8703N-M207 — custom minimal Vulkan ICD for Adreno 506 (a5xx) and its
+// on-device HAL-ABI harness.  See tu5_icd.c header for scope/milestones.
+// Built standalone with `m vulkan.tb8703n tb8703n_vk_icd_test`; not added to
+// any product image in this milestone (harness path is adb-push only, so the
+// M206 device-clean graphics stack is untouched).
+
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+cc_library_shared {
+    name: "vulkan.tb8703n",
+    srcs: ["tu5_icd.c"],
+    compile_multilib: "64",
+    // a5xx register/PM4 definitions (Mesa generated headers, MIT) — same
+    // database the proven on-device Freedreno GLES stack was built from.
+    // frameworks/native/vulkan/include: vk_android_native_buffer.h (m217 WSI).
+    include_dirs: [
+        "external/mesa3d/tb8703n-generated/src/freedreno/registers/adreno",
+        "frameworks/native/vulkan/include",
+    ],
+    header_libs: [
+        "hwvulkan_headers",
+        "vulkan_headers",
+        "libhardware_headers",
+        "libcutils_headers",
+    ],
+    cflags: [
+        "-Wall",
+        "-Wno-unused-parameter",
+        "-Wno-missing-field-initializers",
+    ],
+    // libc (open/ioctl/mmap) only; kernel drm/msm uAPI comes from bionic
+    // <drm/msm_drm.h>.  No liblog to keep the ICD dependency surface tiny.
+}
+
+cc_binary {
+    name: "tb8703n_vk_icd_test",
+    srcs: ["vk_icd_test.c"],
+    compile_multilib: "64",
+    header_libs: [
+        "hwvulkan_headers",
+        "vulkan_headers",
+        "libhardware_headers",
+    ],
+    cflags: [
+        "-Wall",
+        "-Wno-unused-parameter",
+    ],
+    // dlopen() lives in libc/libdl (bundled); nothing else required.
+}
+
+// m208a: drives the ICD through the REAL framework loader (libvulkan.so).
+cc_binary {
+    name: "tb8703n_vk_loader_test",
+    srcs: ["vk_loader_test.c"],
+    compile_multilib: "64",
+    header_libs: [
+        "vulkan_headers",
+    ],
+    shared_libs: [
+        "libvulkan",
+    ],
+    cflags: [
+        "-Wall",
+        "-Wno-unused-parameter",
+    ],
+}
+
+// m208b: a5xx 2D-blitter transfer ops (clear/copy) + panel-size timing.
+cc_binary {
+    name: "tb8703n_vk_blit_test",
+    srcs: ["vk_blit_test.c"],
+    compile_multilib: "64",
+    header_libs: [
+        "vulkan_headers",
+    ],
+    shared_libs: [
+        "libvulkan",
+    ],
+    cflags: [
+        "-Wall",
+        "-Wno-unused-parameter",
+    ],
+}
+
+// m217a: gralloc BO import (VkNativeBufferANDROID) + renderpass-API draw,
+// byte-verified through the gralloc mapper (AHardwareBuffer_lock).
+cc_binary {
+    name: "tb8703n_vk_wsi_test",
+    srcs: ["vk_wsi_test.c"],
+    compile_multilib: "64",
+    include_dirs: [
+        "frameworks/native/vulkan/include",
+    ],
+    header_libs: [
+        "vulkan_headers",
+    ],
+    shared_libs: [
+        "libvulkan",
+        "libnativewindow",
+    ],
+    cflags: [
+        "-Wall",
+        "-Wno-unused-parameter",
+    ],
+}
+
+// m218: loader swapchain present onto a real SurfaceFlinger surface
+// (VK_KHR_android_surface + VK_KHR_swapchain end-to-end over the ANB hooks).
+cc_binary {
+    name: "tb8703n_vk_present_test",
+    srcs: ["vk_present_test.cpp"],
+    compile_multilib: "64",
+    header_libs: [
+        "vulkan_headers",
+    ],
+    shared_libs: [
+        "libbinder",
+        "libcutils",
+        "libgui",
+        "libui",
+        "libutils",
+        "libvulkan",
+    ],
+    cflags: [
+        "-Wall",
+        "-Wno-unused-parameter",
+    ],
+}
+
+// m216: 3D pipe sysmem renderpass triangle (ir3 precompiled replay).
+cc_binary {
+    name: "tb8703n_vk_tri_test",
+    srcs: ["vk_tri_test.c"],
+    compile_multilib: "64",
+    header_libs: [
+        "vulkan_headers",
+    ],
+    shared_libs: [
+        "libvulkan",
+    ],
+    cflags: [
+        "-Wall",
+        "-Wno-unused-parameter",
+    ],
+}
